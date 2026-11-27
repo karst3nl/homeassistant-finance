@@ -38,7 +38,7 @@ Weil es einen eigenen Menüpunkt **Monatsgehalt** gibt. Dort legst du eine monat
 
 ## Was bedeutet „frei verfügbares Geld“?
 
-Seit 0.15.0 zeigt die Übersicht oben einen Planungswert: aktives Monatsgehalt minus geplante Fixkosten und geplante Umbuchungen. Jährliche Regeln gehen mit einem Zwölftel ihres Betrags ein. Andere wiederkehrende Einnahmen, bereits gebuchte Beträge und der aktuelle Kontostand werden bewusst nicht berücksichtigt. Ein negativer Wert wird rot angezeigt.
+Seit 0.16.0 zeigt die Übersicht oben den aktuellen Gesamtsaldo aller aktiven Konten minus geplante Fixkosten und geplante Umbuchungen. Jährliche Regeln gehen mit einem Zwölftel ihres Betrags ein. Gebuchte Einnahmen und Ausgaben sind bereits im Saldo enthalten; eine Gehaltsregel erhöht den Wert erst nach ihrer Buchung. Andere wiederkehrende Einnahmen werden nicht zusätzlich gezählt. Ein negativer Wert wird rot angezeigt.
 
 ## Wie funktionieren Umbuchungen zwischen Konten?
 

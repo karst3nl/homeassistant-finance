@@ -11,10 +11,14 @@ from starlette.testclient import TestClient
 from stats import dashboard_data
 
 
-def create_account(client: TestClient, name: str) -> dict:
+def create_account(client: TestClient, name: str, initial_cents: int = 0) -> dict:
     response = client.post(
         "/api/accounts",
-        json={"name": name, "type": "checking", "initial_balance_cents": 0},
+        json={
+            "name": name,
+            "type": "checking",
+            "initial_balance_cents": initial_cents,
+        },
     )
     assert response.status_code == 201, response.text
     return response.json()
@@ -44,27 +48,9 @@ def recurring_rule(
     }
 
 
-def test_frei_verfuegbares_geld_beruecksichtigt_alle_plangroessen(client: TestClient) -> None:
-    giro = create_account(client, "Giro")
-    savings = create_account(client, "Sparkonto")
-
-    salary.create_rule(
-        {
-            "name": "Monatsgehalt",
-            "amount_cents": 250000,
-            "account_id": giro["id"],
-            "start_date": start_date(),
-        }
-    )
-    salary.create_rule(
-        {
-            "name": "Pausiertes Gehalt",
-            "amount_cents": 100000,
-            "account_id": giro["id"],
-            "start_date": start_date(),
-            "active": 0,
-        }
-    )
+def test_frei_verfuegbares_geld_beruecksichtigt_saldo_und_plangroessen(client: TestClient) -> None:
+    giro = create_account(client, "Giro", 100000)
+    savings = create_account(client, "Sparkonto", 50000)
 
     recurring.create_rule(recurring_rule("Miete", 90000, "expense", giro["id"]))
     recurring.create_rule(
@@ -75,12 +61,47 @@ def test_frei_verfuegbares_geld_beruecksichtigt_alle_plangroessen(client: TestCl
         recurring_rule("Sparrate", 30000, "transfer", giro["id"], to_account_id=savings["id"])
     )
 
-    # 2500 Gehalt - 900 Miete - 100 Versicherung/Monat - 300 Sparrate = 1200.
-    # Pausiertes Gehalt und wiederkehrende Zinsen zählen nicht mit.
-    assert dashboard_data()["free_cash_cents"] == 120000
+    # Saldo 1500 € - 900 € Miete - 100 € Versicherung/Monat - 300 € Sparrate = 200 €.
+    # Wiederkehrende Zinsen zählen nicht zusätzlich mit.
+    assert dashboard_data()["free_cash_cents"] == 20000
 
 
-def test_frei_verfuegbares_geld_ohne_regeln_ist_null(client: TestClient) -> None:
+def test_gehaltsregel_erhoeht_den_wert_nicht_zusaetzlich(client: TestClient) -> None:
+    account = create_account(client, "Giro", 100000)
+    salary.create_rule(
+        {
+            "name": "Monatsgehalt",
+            "amount_cents": 250000,
+            "account_id": account["id"],
+            "start_date": start_date(),
+        }
+    )
+
+    # Das Gehalt ist noch nicht gebucht und daher nicht im Saldo enthalten.
+    assert dashboard_data()["free_cash_cents"] == 100000
+
+
+def test_gebuchte_einnahmen_erhoehen_frei_verfuegbares_geld(client: TestClient) -> None:
+    account = create_account(client, "Giro", 100000)
+    response = client.post(
+        "/api/transactions",
+        json={
+            "account_id": account["id"],
+            "booking_date": start_date(),
+            "amount_cents": 50000,
+        },
+    )
+    assert response.status_code == 201, response.text
+
+    assert dashboard_data()["free_cash_cents"] == 150000
+
+
+def test_frei_verfuegbares_geld_ohne_regeln_ist_der_saldo(client: TestClient) -> None:
+    create_account(client, "Giro", 75000)
+    assert dashboard_data()["free_cash_cents"] == 75000
+
+
+def test_frei_verfuegbares_geld_ohne_konten_ist_null(client: TestClient) -> None:
     assert dashboard_data()["free_cash_cents"] == 0
 
 
@@ -90,7 +111,7 @@ def test_dashboard_zeigt_frei_verfuegbares_geld_oben(client: TestClient) -> None
 
     text = response.text
     assert "Frei verfügbares Geld" in text
-    assert "Gehalt − Fixkosten − geplante Umbuchungen" in text
+    assert "Saldo − Fixkosten − geplante Umbuchungen" in text
     assert text.index("Frei verfügbares Geld") < text.index("Saldo gesamt")
     assert text.index("Saldo gesamt") < text.index("Ausgaben diesen Monat")
 
@@ -104,15 +125,7 @@ def test_monatsausgaben_sind_rot(client: TestClient) -> None:
 
 
 def test_negatives_frei_verfuegbares_geld_wird_gekennzeichnet(client: TestClient) -> None:
-    account = create_account(client, "Giro")
-    salary.create_rule(
-        {
-            "name": "Monatsgehalt",
-            "amount_cents": 10000,
-            "account_id": account["id"],
-            "start_date": start_date(),
-        }
-    )
+    account = create_account(client, "Giro", 10000)
     recurring.create_rule(recurring_rule("Miete", 20000, "expense", account["id"]))
 
     page = client.get("/").text

@@ -26,7 +26,7 @@ Dein Gehalt erfasst du getrennt davon unter **Monatsgehalt** – dort mit festem
 
 Unter **Umbuchungen** verschiebst du Guthaben zwischen zwei Konten. Finance legt dafür zwei verknüpfte Buchungen an; der Gesamtsaldo bleibt gleich. Umbuchungen zählen nicht als Einnahme oder Ausgabe und beeinflussen keine Budgets.
 
-Oben auf der Übersicht steht **frei verfügbares Geld**: aktives Monatsgehalt minus geplante Fixkosten und geplante Umbuchungen. Der Wert ist ein Planungswert; bereits gebuchte Beträge und der aktuelle Kontostand ändern ihn nicht.
+Oben auf der Übersicht steht **frei verfügbares Geld**: der aktuelle Gesamtsaldo aller aktiven Konten minus geplante Fixkosten und geplante Umbuchungen. Gebuchte Einnahmen und Ausgaben sind bereits im Saldo enthalten; eine Gehaltsregel wirkt erst nach ihrer Buchung.
 
 Unter **Backups** lädst du die aktuelle Datenbank als SQLite-Datei herunter oder speicherst eine Kopie im Add-on, die du später erneut laden und löschen kannst. Die Dateien sind konsistent – auch während Buchungen geschrieben werden.
 
